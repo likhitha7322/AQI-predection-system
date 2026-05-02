@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AQI Prediction Dashboard</title>
+
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            background: #f3f6fb;
+            color: #111827;
+        }
+
+        header {
+            background: #0f172a;
+            color: white;
+            padding: 24px;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 32px;
+        }
+
+        header p {
+            margin: 8px 0 0;
+            color: #cbd5e1;
+        }
+
+        .container {
+            width: min(1200px, calc(100% - 32px));
+            margin: 24px auto;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+
+        select,
+        button,
+        input {
+            padding: 11px 14px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            font-size: 15px;
+        }
+
+        input {
+            width: 100%;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 700;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .calculator-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 12px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 700;
+            color: #475569;
+            margin-bottom: 6px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 18px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+            margin-bottom: 20px;
+        }
+
+        .card h2,
+        .card h3 {
+            margin-top: 0;
+        }
+
+        .stat-label {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .stat-value {
+            font-size: 30px;
+            font-weight: 900;
+            margin-top: 6px;
+        }
+
+        #map {
+            height: 520px;
+            width: 100%;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .map-marker {
+            width: 42px;
+            height: 42px;
+            border-radius: 999px;
+            display: grid;
+            place-items: center;
+            color: white;
+            font-weight: 900;
+            border: 3px solid white;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+            font-size: 13px;
+        }
+
+        .popup-title {
+            font-weight: 900;
+            font-size: 16px;
+            margin-bottom: 6px;
+        }
+
+        .popup-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+            font-size: 13px;
+            margin: 3px 0;
+        }
+
+        .forecast-list {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 12px;
+        }
+
+        .forecast-item {
+            background: #f8fafc;
+            border-radius: 10px;
+            padding: 12px;
+            border-left: 5px solid #2563eb;
+        }
+
+        .forecast-date {
+            font-weight: 800;
+            font-size: 13px;
+        }
+
+        .forecast-aqi {
+            font-size: 24px;
+            font-weight: 900;
+            margin-top: 8px;
+        }
+
+        .pollutant-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .pollutant-box {
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+        }
+
+        .pollutant-box span {
+            display: block;
+            color: #64748b;
+            font-size: 12px;
+        }
+
+        .pollutant-box strong {
+            display: block;
+            margin-top: 4px;
+            font-size: 18px;
+        }
+
+        .calculator-result {
+            margin-top: 18px;
+            padding: 18px;
+            border-radius: 12px;
+            background: #f8fafc;
+            border-left: 6px solid #2563eb;
+        }
+
+        .calculator-result h3 {
+            margin: 0 0 8px;
+        }
+
+        .calculator-aqi {
+            font-size: 42px;
+            font-weight: 900;
+        }
+
+        .sub-index-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .sub-index-box {
+            background: white;
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+            border: 1px solid #e2e8f0;
+        }
+
+        .sub-index-box span {
+            display: block;
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        .sub-index-box strong {
+            display: block;
+            margin-top: 4px;
+            font-size: 18px;
+        }
+
+        .error {
+            color: #dc2626;
+            font-weight: 700;
+        }
+
+        .success {
+            color: #16a34a;
+            font-weight: 700;
+        }
+
+        @media (max-width: 1000px) {
+            .calculator-grid,
+            .pollutant-grid,
+            .sub-index-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (max-width: 900px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .forecast-list {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            #map {
+                height: 420px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .calculator-grid,
+            .pollutant-grid,
+            .sub-index-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            header h1 {
+                font-size: 26px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>AQI Prediction Dashboard</h1>
+        <p>Live AQI comparison, Leaflet map, AQI calculator, pollutant details, and 7-day forecast.</p>
+    </header>
+
+    <main class="container">
+        <div class="controls">
+            <select id="citySelect"></select>
+            <button onclick="loadCurrentAQI()">Load Current AQI</button>
+            <button onclick="loadForecast()">Load Forecast</button>
+            <button onclick="loadMap()">Refresh Map</button>
+        </div>
+
+        <div id="status" class="card">Loading dashboard...</div>
+
+        <section class="grid">
+            <div class="card">
+                <div class="stat-label">Selected City</div>
+                <div id="cityName" class="stat-value">--</div>
+            </div>
+
+            <div class="card">
+                <div class="stat-label">Current AQI</div>
+                <div id="currentAqi" class="stat-value">--</div>
+            </div>
+
+            <div class="card">
+                <div class="stat-label">Category</div>
+                <div id="currentCategory" class="stat-value">--</div>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>AQI Calculator</h2>
+            <p>Enter pollutant values and calculate AQI using CPCB-style sub-index logic.</p>
+
+            <div class="calculator-grid">
+                <div class="input-group">
+                    <label for="calcPm25">PM2.5</label>
+                    <input id="calcPm25" type="number" min="0" max="500" step="0.1" value="45" />
+                </div>
+
+                <div class="input-group">
+                    <label for="calcPm10">PM10</label>
+                    <input id="calcPm10" type="number" min="0" max="600" step="0.1" value="90" />
+                </div>
+
+                <div class="input-group">
+                    <label for="calcNo2">NO₂</label>
+                    <input id="calcNo2" type="number" min="0" max="1000" step="0.1" value="30" />
+                </div>
+
+                <div class="input-group">
+                    <label for="calcSo2">SO₂</label>
+                    <input id="calcSo2" type="number" min="0" max="2000" step="0.1" value="10" />
+                </div>
+
+                <div class="input-group">
+                    <label for="calcCo">CO</label>
+                    <input id="calcCo" type="number" min="0" max="50" step="0.01" value="0.8" />
+                </div>
+
+                <div class="input-group">
+                    <label for="calcO3">O₃</label>
+                    <input id="calcO3" type="number" min="0" max="1000" step="0.1" value="35" />
+                </div>
+            </div>
+
+            <div class="controls" style="margin-top: 16px; margin-bottom: 0;">
+                <button onclick="calculateAQI()">Calculate AQI</button>
+                <button onclick="fillCalculatorFromCurrent()">Use Current City Values</button>
+                <button onclick="resetCalculator()">Reset</button>
+            </div>
+
+            <div id="calculatorResult" class="calculator-result">
+                <h3>Calculator Result</h3>
+                <div class="calculator-aqi">--</div>
+                <p>Enter values and click Calculate AQI.</p>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>Pollutants</h2>
+            <div id="pollutants" class="pollutant-grid"></div>
+        </section>
+
+        <section class="card">
+            <h2>Karnataka AQI Map</h2>
+            <div id="map"></div>
+        </section>
+
+        <section class="card">
+            <h2>7-Day Forecast</h2>
+            <div id="forecastResult" class="forecast-list"></div>
+        </section>
+
+        <section class="card">
+            <h2>Forecast Chart</h2>
+            <canvas id="forecastChart"></canvas>
+        </section>
+    </main>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        const API_BASE = "http://localhost:5000";
+
+        let map;
+        let markerLayer;
+        let forecastChart;
+        let latestCurrentPollutants = null;
+
+        function setStatus(message, type = "") {
+            const status = document.getElementById("status");
+            status.className = "card " + type;
+            status.textContent = message;
+        }
+
+        function getAqiColor(aqi) {
+            aqi = Number(aqi);
+
+            if (aqi <= 50) return "#10b981";
+            if (aqi <= 100) return "#84cc16";
+            if (aqi <= 200) return "#facc15";
+            if (aqi <= 300) return "#fb923c";
+            if (aqi <= 400) return "#ef4444";
+            return "#7f1d1d";
+        }
+
+        function safeNumber(value, fallback = 0) {
+            const numberValue = Number(value);
+            return Number.isFinite(numberValue) ? numberValue : fallback;
+        }
+
+        function validatePollutantValue(id, label, min, max) {
+            const input = document.getElementById(id);
+            const value = Number(input.value);
+
+            if (!Number.isFinite(value)) {
+                throw new Error(`${label} must be a valid number`);
+            }
+
+            if (value < min || value > max) {
+                throw new Error(`${label} must be between ${min} and ${max}`);
+            }
+
+            return value;
+        }
+
+        async function apiGet(path) {
+            const response = await fetch(`${API_BASE}${path}`);
+            const data = await response.json().catch(() => ({}));
+
+            if (!response.ok || data.ok === false) {
+                throw new Error(data.details || data.error || `Request failed: ${response.status}`);
+            }
+
+            return data;
+        }
+
+        async function apiPost(path, body) {
+            const response = await fetch(`${API_BASE}${path}`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(body)
+            });
+
+            const data = await response.json().catch(() => ({}));
+
+            if (!response.ok || data.ok === false) {
+                throw new Error(data.details || data.error || `Request failed: ${response.status}`);
+            }
+
+            return data;
+        }
+
+        async function loadCities() {
+            try {
+                const data = await apiGet("/cities");
+                const select = document.getElementById("citySelect");
+
+                select.innerHTML = "";
+
+                data.cities.forEach(city => {
+                    const option = document.createElement("option");
+                    option.value = city;
+                    option.textContent = city;
+                    select.appendChild(option);
+                });
+
+                select.value = "Bengaluru";
+
+            } catch (error) {
+                setStatus("Failed to load cities: " + error.message, "error");
+            }
+        }
+
+        async function loadCurrentAQI() {
+            try {
+                const city = document.getElementById("citySelect").value;
+                setStatus(`Loading current AQI for ${city}...`);
+
+                const data = await apiGet(`/current?city=${encodeURIComponent(city)}`);
+
+                latestCurrentPollutants = data.pollutants;
+
+                document.getElementById("cityName").textContent = data.city;
+                document.getElementById("currentAqi").textContent = Math.round(data.aqi);
+                document.getElementById("currentAqi").style.color = getAqiColor(data.aqi);
+                document.getElementById("currentCategory").textContent = data.category;
+
+                renderPollutants(data.pollutants);
+
+                setStatus(`Current AQI loaded for ${city}`, "success");
+
+            } catch (error) {
+                console.error(error);
+                setStatus("Current AQI error: " + error.message, "error");
+            }
+        }
+
+        function renderPollutants(pollutants) {
+            const container = document.getElementById("pollutants");
+
+            if (!pollutants) {
+                container.innerHTML = "<p>No pollutant data available.</p>";
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="pollutant-box"><span>PM2.5</span><strong>${safeNumber(pollutants.pm2_5).toFixed(1)}</strong></div>
+                <div class="pollutant-box"><span>PM10</span><strong>${safeNumber(pollutants.pm10).toFixed(1)}</strong></div>
+                <div class="pollutant-box"><span>NO₂</span><strong>${safeNumber(pollutants.no2).toFixed(1)}</strong></div>
+                <div class="pollutant-box"><span>SO₂</span><strong>${safeNumber(pollutants.so2).toFixed(1)}</strong></div>
+                <div class="pollutant-box"><span>CO</span><strong>${safeNumber(pollutants.co).toFixed(2)}</strong></div>
+                <div class="pollutant-box"><span>O₃</span><strong>${safeNumber(pollutants.o3).toFixed(1)}</strong></div>
+            `;
+        }
+
+        async function calculateAQI() {
+            try {
+                const payload = {
+                    pm2_5: validatePollutantValue("calcPm25", "PM2.5", 0, 500),
+                    pm10: validatePollutantValue("calcPm10", "PM10", 0, 600),
+                    no2: validatePollutantValue("calcNo2", "NO₂", 0, 1000),
+                    so2: validatePollutantValue("calcSo2", "SO₂", 0, 2000),
+                    co: validatePollutantValue("calcCo", "CO", 0, 50),
+                    o3: validatePollutantValue("calcO3", "O₃", 0, 1000)
+                };
+
+                setStatus("Calculating AQI...");
+
+                const data = await apiPost("/calculate-aqi", payload);
+
+                const aqi = safeNumber(data.predicted_aqi);
+                const category = data.category;
+                const color = getAqiColor(aqi);
+                const subIndices = data.sub_indices || {};
+
+                document.getElementById("calculatorResult").style.borderLeftColor = color;
+                document.getElementById("calculatorResult").innerHTML = `
+                    <h3>Calculator Result</h3>
+                    <div class="calculator-aqi" style="color:${color}">
+                        ${Math.round(aqi)}
+                    </div>
+                    <p><strong>Category:</strong> ${category}</p>
+
+                    <div class="sub-index-grid">
+                        <div class="sub-index-box"><span>PM2.5</span><strong>${safeNumber(subIndices.pm2_5).toFixed(1)}</strong></div>
+                        <div class="sub-index-box"><span>PM10</span><strong>${safeNumber(subIndices.pm10).toFixed(1)}</strong></div>
+                        <div class="sub-index-box"><span>NO₂</span><strong>${safeNumber(subIndices.no2).toFixed(1)}</strong></div>
+                        <div class="sub-index-box"><span>SO₂</span><strong>${safeNumber(subIndices.so2).toFixed(1)}</strong></div>
+                        <div class="sub-index-box"><span>CO</span><strong>${safeNumber(subIndices.co).toFixed(1)}</strong></div>
+                        <div class="sub-index-box"><span>O₃</span><strong>${safeNumber(subIndices.o3).toFixed(1)}</strong></div>
+                    </div>
+                `;
+
+                setStatus("AQI calculated successfully", "success");
+
+            } catch (error) {
+                console.error(error);
+
+                document.getElementById("calculatorResult").style.borderLeftColor = "#dc2626";
+                document.getElementById("calculatorResult").innerHTML = `
+                    <h3>Calculator Error</h3>
+                    <p class="error">${error.message}</p>
+                `;
+
+                setStatus("Calculator error: " + error.message, "error");
+            }
+        }
+
+        function fillCalculatorFromCurrent() {
+            if (!latestCurrentPollutants) {
+                setStatus("Load current AQI first before using city values.", "error");
+                return;
+            }
+
+            document.getElementById("calcPm25").value = latestCurrentPollutants.pm2_5 ?? 45;
+            document.getElementById("calcPm10").value = latestCurrentPollutants.pm10 ?? 90;
+            document.getElementById("calcNo2").value = latestCurrentPollutants.no2 ?? 30;
+            document.getElementById("calcSo2").value = latestCurrentPollutants.so2 ?? 10;
+            document.getElementById("calcCo").value = latestCurrentPollutants.co ?? 0.8;
+            document.getElementById("calcO3").value = latestCurrentPollutants.o3 ?? 35;
+
+            setStatus("Calculator filled with current city pollutant values.", "success");
+        }
+
+        function resetCalculator() {
+            document.getElementById("calcPm25").value = 45;
+            document.getElementById("calcPm10").value = 90;
+            document.getElementById("calcNo2").value = 30;
+            document.getElementById("calcSo2").value = 10;
+            document.getElementById("calcCo").value = 0.8;
+            document.getElementById("calcO3").value = 35;
+
+            document.getElementById("calculatorResult").style.borderLeftColor = "#2563eb";
+            document.getElementById("calculatorResult").innerHTML = `
+                <h3>Calculator Result</h3>
+                <div class="calculator-aqi">--</div>
+                <p>Enter values and click Calculate AQI.</p>
+            `;
+
+            setStatus("Calculator reset.", "success");
+        }
+
+        function initMap() {
+            if (map) return;
+
+            map = L.map("map").setView([14.6, 76.1], 7);
+
+            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                attribution: "&copy; OpenStreetMap contributors"
+            }).addTo(map);
+
+            markerLayer = L.layerGroup().addTo(map);
+        }
+
+        async function loadMap() {
+            try {
+                initMap();
+                setStatus("Loading AQI map...");
+
+                const data = await apiGet("/compare");
+
+                markerLayer.clearLayers();
+
+                const validCities = data.cities.filter(city => city.coordinates && city.aqi !== undefined);
+
+                validCities.forEach(city => {
+                    const aqi = safeNumber(city.aqi);
+                    const pollutants = city.pollutants || {};
+                    const color = getAqiColor(aqi);
+
+                    const marker = L.marker([city.coordinates.lat, city.coordinates.lon], {
+                        icon: L.divIcon({
+                            className: "",
+                            html: `<div class="map-marker" style="background:${color}">${Math.round(aqi)}</div>`,
+                            iconSize: [42, 42],
+                            iconAnchor: [21, 21]
+                        })
+                    });
+
+                    marker.bindPopup(`
+                        <div style="min-width:190px">
+                            <div class="popup-title">${city.city}</div>
+                            <div class="popup-row"><span>AQI</span><strong>${Math.round(aqi)}</strong></div>
+                            <div class="popup-row"><span>Category</span><strong>${city.category}</strong></div>
+                            <hr>
+                            <div class="popup-row"><span>PM2.5</span><strong>${safeNumber(pollutants.pm2_5).toFixed(1)}</strong></div>
+                            <div class="popup-row"><span>PM10</span><strong>${safeNumber(pollutants.pm10).toFixed(1)}</strong></div>
+                            <div class="popup-row"><span>NO₂</span><strong>${safeNumber(pollutants.no2).toFixed(1)}</strong></div>
+                            <div class="popup-row"><span>SO₂</span><strong>${safeNumber(pollutants.so2).toFixed(1)}</strong></div>
+                            <div class="popup-row"><span>CO</span><strong>${safeNumber(pollutants.co).toFixed(2)}</strong></div>
+                            <div class="popup-row"><span>O₃</span><strong>${safeNumber(pollutants.o3).toFixed(1)}</strong></div>
+                        </div>
+                    `);
+
+                    marker.addTo(markerLayer);
+                });
+
+                if (validCities.length > 0) {
+                    const bounds = L.latLngBounds(
+                        validCities.map(city => [city.coordinates.lat, city.coordinates.lon])
+                    );
+
+                    map.fitBounds(bounds, {
+                        padding: [30, 30],
+                        maxZoom: 8
+                    });
+                }
+
+                setTimeout(() => map.invalidateSize(), 200);
+
+                setStatus(`Map loaded with ${validCities.length} city markers`, "success");
+
+            } catch (error) {
+                console.error(error);
+                setStatus("Map error: " + error.message, "error");
+            }
+        }
+
+        async function loadForecast() {
+            try {
+                const city = document.getElementById("citySelect").value;
+                setStatus(`Loading forecast for ${city}...`);
+
+                const data = await apiGet(`/forecast?city=${encodeURIComponent(city)}&days=7`);
+
+                const container = document.getElementById("forecastResult");
+
+                container.innerHTML = data.forecast.map(item => `
+                    <div class="forecast-item" style="border-left-color:${getAqiColor(item.aqi)}">
+                        <div class="forecast-date">${item.date}</div>
+                        <div class="forecast-aqi" style="color:${getAqiColor(item.aqi)}">${Math.round(item.aqi)}</div>
+                        <div>${item.category}</div>
+                    </div>
+                `).join("");
+
+                renderForecastChart(data.forecast);
+
+                setStatus(`Forecast loaded for ${city}`, "success");
+
+            } catch (error) {
+                console.error(error);
+
+                document.getElementById("forecastResult").innerHTML = `
+                    <p class="error">Failed to load forecast: ${error.message}</p>
+                `;
+
+                setStatus("Forecast error: " + error.message, "error");
+            }
+        }
+
+        function renderForecastChart(forecast) {
+            const ctx = document.getElementById("forecastChart");
+
+            const labels = forecast.map(item => item.date);
+            const values = forecast.map(item => item.aqi);
+
+            if (forecastChart) {
+                forecastChart.destroy();
+            }
+
+            forecastChart = new Chart(ctx, {
+                type: "line",
+                data: {
+                    labels,
+                    datasets: [{
+                        label: "AQI Forecast",
+                        data: values,
+                        borderColor: "#2563eb",
+                        backgroundColor: "rgba(37, 99, 235, 0.15)",
+                        borderWidth: 3,
+                        tension: 0.35,
+                        fill: true,
+                        pointRadius: 5,
+                        pointBackgroundColor: values.map(getAqiColor)
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: true
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            suggestedMax: 500
+                        }
+                    }
+                }
+            });
+        }
+
+        async function initDashboard() {
+            await loadCities();
+            await loadCurrentAQI();
+            await loadMap();
+            await loadForecast();
+            await calculateAQI();
+        }
+
+        initDashboard();
+    </script>
+</body>
+</html>

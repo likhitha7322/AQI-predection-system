@@ -1,0 +1,48 @@
+{
+  "features": [
+    "pm2_5",
+    "pm10",
+    "no2",
+    "so2",
+    "co",
+    "o3"
+  ],
+  "model_name": "Gradient Boosting (300)",
+  "metrics": {
+    "mae": 8.699,
+    "rmse": 11.0602,
+    "r2": 0.9322,
+    "cv_r2": 0.9346
+  },
+  "all_models": [
+    {
+      "name": "KNN Regressor (k=5)",
+      "mae": 10.0623,
+      "rmse": 12.6174,
+      "r2": 0.9118,
+      "cv_r2": 0.9116
+    },
+    {
+      "name": "Random Forest (300 trees)",
+      "mae": 8.8482,
+      "rmse": 11.0679,
+      "r2": 0.9321,
+      "cv_r2": 0.9341
+    },
+    {
+      "name": "Gradient Boosting (300)",
+      "mae": 8.699,
+      "rmse": 11.0602,
+      "r2": 0.9322,
+      "cv_r2": 0.9346
+    }
+  ],
+  "feature_importances": {
+    "pm2_5": 0.9244,
+    "pm10": 0.051,
+    "no2": 0.0135,
+    "so2": 0.0036,
+    "co": 0.0033,
+    "o3": 0.0041
+  }
+}

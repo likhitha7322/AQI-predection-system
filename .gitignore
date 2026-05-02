@@ -1,0 +1,5 @@
+echo *.zip > .gitignore
+echo *.pkl >> .gitignore
+echo *.csv >> .gitignore
+echo __pycache__/ >> .gitignore
+echo .venv/ >> .gitignore
